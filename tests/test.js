@@ -4,14 +4,14 @@ const os = require('os')
 const path = require('path')
 const Module = require('module')
 const load = Module._load
-Module._load = (name, ...rest) => name === 'vortex-api' ? { log () {}, selectors: {}, util: { UserCanceled: class extends Error {} } } : load(name, ...rest)
+Module._load = (name, ...rest) => name === 'vortex-api' ? { log () {}, selectors: {}, util: { getVortexPath: () => require('os').tmpdir(), UserCanceled: class extends Error {} } } : load(name, ...rest)
 const extension = require('..')
 
 const p = s => s.split('/').join(path.sep)
 let testSupported, install
 let answer
 const api = { showDialog: async (type, title, content) => answer(content.choices) }
-extension.default({ api, registerGame () {}, once () {}, registerInstaller (id, priority, t, i) { testSupported = t; install = i } })
+extension.default({ api, registerGame () {}, registerMerge () {}, registerMainPage () {}, once () {}, registerInstaller (id, priority, t, i) { testSupported = t; install = i } })
 
 // layouts follow the mod pages' instructions; real archives have not been seen yet
 async function check (files, expected) {

@@ -2,8 +2,10 @@
 const path = require('path')
 const { mkdir, readdir, readFile, rename, access } = require('fs').promises
 const { log, selectors, util } = require('vortex-api')
+const merging = require('./lib/merge')
 
 const GAME_ID = 'jadeempire'
+const PAGE_ID = 'jade-conflicts'
 const GOG_ID = '1207659237'
 const EXECUTABLE = 'JadeEmpire.exe'
 // Textures moved out of override/ so that a mod's .tga is used instead
@@ -161,6 +163,7 @@ async function restore (api, profileId) {
 }
 
 function main (context) {
+  const merger = merging.create(context.api, GAME_ID)
   context.registerGame({
     id: GAME_ID,
     name: 'Jade Empire: Special Edition',
@@ -170,15 +173,27 @@ function main (context) {
     requiredFiles: [EXECUTABLE, 'chitin.key'],
     queryModPath: () => '.',
     queryArgs: { gog: [{ id: GOG_ID }] },
-    details: { nexusPageId: GAME_ID }
+    details: {
+      nexusPageId: GAME_ID,
+      // merged tables are not conflicts; the Mod conflicts page lists them
+      ignoreConflicts: merger.hidden ? ['**/*.2da'] : []
+    }
   })
   context.registerInstaller('jadeempire-mod', 25, testSupported, files => install(context.api, files))
+  context.registerMerge(merger.test, merger.merge, '')
+  context.registerMainPage('conflict', 'Mod conflicts', props => require('./lib/page')(props), {
+    id: PAGE_ID,
+    group: 'per-game',
+    visible: () => selectors.activeGameId(context.api.getState()) === GAME_ID,
+    props: () => ({ api: context.api, merger })
+  })
   context.once(() => {
     const report = err => context.api.showErrorNotification('Jade Empire: could not handle textures', err)
     // restore before Vortex touches override/, so it sees and backs up the original files
-    for (const event of ['will-deploy', 'did-purge']) {
-      context.api.onAsync(event, profileId => restore(context.api, profileId).catch(report))
-    }
+    context.api.onAsync('will-deploy', profileId => restore(context.api, profileId).catch(report)
+      .then(() => merger.prepare(profileId))
+      .catch(err => context.api.showErrorNotification('Jade Empire: files will not be merged', err)))
+    context.api.onAsync('did-purge', profileId => restore(context.api, profileId).catch(report))
     context.api.onAsync('did-deploy', (profileId, deployment) =>
       afterDeploy(context.api, profileId, deployment).catch(report))
   })
