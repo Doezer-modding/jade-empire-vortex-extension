@@ -1,0 +1,45 @@
+name: Publish to Nexus Mods
+
+# Run by hand from the Actions tab. One-time setup in the repository settings:
+#   secret   NEXUSMODS_API_KEY   from https://www.nexusmods.com/settings/api-keys
+#   variable NEXUS_FILE_ID   the file ID, shown under "Advanced" on the mod's Files tab
+# The action adds a new version to an existing file, so the mod page and its first
+# file have to be created by hand on Nexus Mods.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Pick the ZIP
+        id: mod
+        run: |
+          version=$(jq -r .version info.json)
+          zip="JadeEmpire-Vortex-$version.zip"
+          var=NEXUS_FILE_ID
+          # lib/ is included when the extension has one
+          zip -r "$zip" info.json index.js gameart.jpg README.md $(ls -d lib 2>/dev/null || true)
+          { echo "zip=$zip"; echo "version=$version"; echo "var=$var"; } >> "$GITHUB_OUTPUT"
+
+      - name: Check the file ID is set
+        env:
+          FILE_ID: ${{ vars[steps.mod.outputs.var] }}
+          VAR: ${{ steps.mod.outputs.var }}
+        run: test -n "$FILE_ID" || { echo "::error::Set the repository variable $VAR"; exit 1; }
+
+      - uses: Nexus-Mods/upload-action@98532f7670c27cbecc78fae03fa3e278147827e2 # v1.0.0-beta.11
+        with:
+          api_key: ${{ secrets.NEXUSMODS_API_KEY }}
+          file_id: ${{ vars[steps.mod.outputs.var] }}
+          filename: ${{ steps.mod.outputs.zip }}
+          version: ${{ steps.mod.outputs.version }}
+          update_mod_version: true
