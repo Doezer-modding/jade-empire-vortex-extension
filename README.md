@@ -1,6 +1,6 @@
 # Jade Empire: Special Edition for Vortex
 
-Version 0.1.0, GOG only. In Vortex, installing, deploying, the texture swap and purging have
+Version 1.0.0, GOG only. In Vortex, installing, deploying, the texture swap and purging have
 been run with two face retextures and one outfit mod. Nothing has been checked in game.
 
 - Installs mod files into `override/`, `movies/` or the game folder.
