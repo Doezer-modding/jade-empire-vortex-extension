@@ -86,14 +86,33 @@ async function run () {
   assert.deepStrictEqual([tables.length, textures.length, aside.map(x => x.file)], [1, 1, ['face.txb']])
 
   // the page renders its data without Vortex, with a stand-in for React
-  let stateQueue = [{ tables, textures, aside }, null, 0, false]
+  let stateQueue = []
   const React = { createElement: (type, props, ...children) => ({ type, props, children }), useState: () => [stateQueue.shift(), () => {}], useEffect: () => {} }
   const current = Module._load
   Module._load = (name, ...rest) => name === 'react' ? React : current(name, ...rest)
-  const text = JSON.stringify(require('../lib/page')({ api: {}, merger }))
-  for (const expected of ['Merged mods', 'a  +  b', 'row 0 hp', 'Mod order: 99 (b)', 'Original: 10', 'Shared textures', 'face.txb']) {
+  const Page = require('../lib/page')
+  // a save that never settles: only the choice itself is checked
+  const view = { settings: { ...merger.settings, textures: {} }, hidden: merger.hidden, gameId: 'jadeempire', save: () => new Promise(() => {}) }
+  const render = () => {
+    stateQueue = [{ tables, textures, aside }, null, 0, false]
+    return Page({ api: {}, merger: view })
+  }
+  const text = JSON.stringify(render())
+  for (const expected of ['Merged tables', 'row 0 hp', 'Mod order: 99 (b)', 'Original: 10', 'Shared textures', 'wins by mod order', 'face.txb']) {
     assert.ok(text.includes(expected), expected)
   }
+
+  // the mods of a shared texture are buttons: pick the winner, pick it again for mod order
+  const all = node => Array.isArray(node) ? node.flatMap(all)
+    : node && node.type ? [node, ...all(node.children), ...all(Object.values(node.props || {}))] : []
+  const buttons = () => all(render()).filter(n => n.type === 'button' && 'aria-pressed' in n.props)
+  const pressed = () => buttons().map(b => b.props['aria-pressed'])
+  assert.deepStrictEqual(pressed(), [false, true])
+  buttons()[0].props.onClick()
+  assert.strictEqual(view.settings.textures['override/face.tga'], 'a')
+  assert.deepStrictEqual(pressed(), [true, false])
+  buttons()[0].props.onClick()
+  assert.deepStrictEqual(view.settings.textures, {})
   fs.rmSync(tmp, { recursive: true, force: true })
   console.log('ok')
 }
