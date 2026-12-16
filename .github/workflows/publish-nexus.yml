@@ -27,7 +27,7 @@ jobs:
           zip="JadeEmpire-Vortex-$version.zip"
           var=NEXUS_FILE_ID
           # lib/ is included when the extension has one
-          zip -r "$zip" info.json index.js gameart.jpg README.md $(ls -d lib 2>/dev/null || true)
+          zip -r "$zip" info.json index.js gameart.png README.md $(ls -d lib 2>/dev/null || true)
           { echo "zip=$zip"; echo "version=$version"; echo "var=$var"; } >> "$GITHUB_OUTPUT"
 
       - name: Check the file ID is set

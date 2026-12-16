@@ -167,7 +167,7 @@ function main (context) {
   context.registerGame({
     id: GAME_ID,
     name: 'Jade Empire: Special Edition',
-    logo: 'gameart.jpg',
+    logo: 'gameart.png',
     mergeMods: true,
     executable: () => EXECUTABLE,
     requiredFiles: [EXECUTABLE, 'chitin.key'],
@@ -186,6 +186,13 @@ function main (context) {
     group: 'per-game',
     visible: () => selectors.activeGameId(context.api.getState()) === GAME_ID,
     props: () => ({ api: context.api, merger })
+  })
+  const assistantDeps = require('./lib/assistantDeps').create(context.api, GAME_ID, 'Logs')
+  context.registerMainPage('chat', 'Assistant', props => require('./lib/assistantPage')(props), {
+    id: 'jade-assistant',
+    group: 'per-game',
+    visible: () => selectors.activeGameId(context.api.getState()) === GAME_ID,
+    props: () => ({ deps: assistantDeps })
   })
   context.once(() => {
     const report = err => context.api.showErrorNotification('Jade Empire: could not handle textures', err)
