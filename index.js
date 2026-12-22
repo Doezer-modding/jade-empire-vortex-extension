@@ -172,7 +172,7 @@ function main (context) {
     executable: () => EXECUTABLE,
     requiredFiles: [EXECUTABLE, 'chitin.key'],
     queryModPath: () => '.',
-    queryArgs: { gog: [{ id: GOG_ID }] },
+    queryArgs: { gog: [{ id: GOG_ID }], steam: [{ id: '7110' }] },
     details: {
       nexusPageId: GAME_ID,
       // merged tables are not conflicts; the Mod conflicts page lists them

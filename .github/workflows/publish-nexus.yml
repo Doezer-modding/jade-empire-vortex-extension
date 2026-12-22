@@ -8,6 +8,11 @@ name: Publish to Nexus Mods
 
 on:
   workflow_dispatch:
+    inputs:
+      changelog:
+        description: Changelog for this version (optional)
+        type: string
+        required: false
 
 permissions:
   contents: read
@@ -43,3 +48,6 @@ jobs:
           filename: ${{ steps.mod.outputs.zip }}
           version: ${{ steps.mod.outputs.version }}
           update_mod_version: true
+          # unique mod id = game id (site, 2295) << 32 + mod id (2735)
+          mod_id: ${{ inputs.changelog && '9856949947055' || '' }}
+          changelog: ${{ inputs.changelog }}
